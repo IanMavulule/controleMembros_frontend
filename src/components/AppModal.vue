@@ -1,3 +1,7 @@
+<script>
+const openModals = []
+</script>
+
 <script setup>
 import { onBeforeUnmount, watch } from 'vue'
 import AppIcon from './AppIcon.vue'
@@ -7,32 +11,43 @@ const props = defineProps({
   title: { type: String, default: '' },
   subtitle: { type: String, default: '' },
   width: { type: String, default: '560px' },
+  /** Para diálogos que abrem por cima de outro modal (ex.: confirmações). */
+  stacked: { type: Boolean, default: false },
 })
 const emit = defineEmits(['close'])
 
+/*
+ * Pilha de modais abertos, partilhada entre instâncias: só o de cima responde ao Esc
+ * e o scroll da página só volta quando todos estiverem fechados.
+ */
+const id = Symbol('modal')
+
 function onKey(event) {
-  if (event.key === 'Escape') emit('close')
+  if (event.key === 'Escape' && openModals.at(-1) === id) {
+    emit('close')
+  }
 }
 
-watch(
-  () => props.open,
-  (isOpen) => {
-    document.body.style.overflow = isOpen ? 'hidden' : ''
-    if (isOpen) window.addEventListener('keydown', onKey)
-    else window.removeEventListener('keydown', onKey)
-  },
-)
+function setOpen(isOpen) {
+  const index = openModals.indexOf(id)
+  if (isOpen && index === -1) {
+    openModals.push(id)
+    window.addEventListener('keydown', onKey)
+  } else if (!isOpen && index !== -1) {
+    openModals.splice(index, 1)
+    window.removeEventListener('keydown', onKey)
+  }
+  document.body.style.overflow = openModals.length ? 'hidden' : ''
+}
 
-onBeforeUnmount(() => {
-  document.body.style.overflow = ''
-  window.removeEventListener('keydown', onKey)
-})
+watch(() => props.open, setOpen, { immediate: true })
+onBeforeUnmount(() => setOpen(false))
 </script>
 
 <template>
   <Teleport to="body">
     <Transition name="modal">
-      <div v-if="open" class="modal-backdrop" @mousedown.self="emit('close')">
+      <div v-if="open" class="modal-backdrop" :class="{ stacked }" @mousedown.self="emit('close')">
         <div class="modal" :style="{ maxWidth: width }" role="dialog" aria-modal="true">
           <header class="modal-header">
             <div>
@@ -66,6 +81,7 @@ onBeforeUnmount(() => {
   padding: 16px;
   z-index: 100;
 }
+.modal-backdrop.stacked { z-index: 150; }
 .modal {
   width: 100%;
   max-height: calc(100vh - 32px);

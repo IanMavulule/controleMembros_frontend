@@ -14,6 +14,7 @@ import EmptyState from '@/components/EmptyState.vue'
 import ExportButton from '@/components/ExportButton.vue'
 import FormField from '@/components/FormField.vue'
 import PersonFields from '@/components/PersonFields.vue'
+import { waitForPendingSaves } from '@/composables/usePendingSaves'
 import WorshipForm from '@/components/WorshipForm.vue'
 
 const route = useRoute()
@@ -135,7 +136,8 @@ const alreadyPresent = computed(
 async function register() {
   registering.value = true
   registerErrors.value = {}
-  const payload = selectedPerson.value ? { phone: selectedPerson.value.phone } : { ...personForm }
+  await waitForPendingSaves()
+  const payload = selectedPerson.value ? { person_id: selectedPerson.value.id } : { ...personForm }
   try {
     const { data } = await api.post(`/worships/${route.params.id}/attendances`, payload)
     if (data.promoted_to_member) toast.info(`🎉 ${data.message}`)

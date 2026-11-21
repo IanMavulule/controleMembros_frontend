@@ -6,7 +6,7 @@ const { state, answer } = useConfirm()
 </script>
 
 <template>
-  <AppModal :open="state.open" :title="state.title" width="420px" @close="answer(false)">
+  <AppModal :open="state.open" :title="state.title" width="420px" stacked @close="answer(false)">
     <p class="muted" style="margin: 0">{{ state.message }}</p>
     <template #footer>
       <button class="btn btn-ghost" @click="answer(false)">Cancelar</button>

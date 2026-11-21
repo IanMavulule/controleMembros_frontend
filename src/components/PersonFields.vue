@@ -1,5 +1,5 @@
 <script setup>
-import { onMounted } from 'vue'
+import { onMounted, useId } from 'vue'
 import { useLookups } from '@/composables/useLookups'
 import FormField from './FormField.vue'
 import PersonCombobox from './PersonCombobox.vue'
@@ -19,6 +19,12 @@ const emit = defineEmits(['select'])
 
 const { lookups, load } = useLookups()
 onMounted(() => load('classGroups'))
+
+const genderGroup = useId()
+const genders = [
+  { value: 'female', label: 'Feminino' },
+  { value: 'male', label: 'Masculino' },
+]
 </script>
 
 <template>
@@ -37,7 +43,11 @@ onMounted(() => load('classGroups'))
       <input v-model="props.form.surname" class="input" :class="{ 'has-error': errors.surname }" :disabled="locked" />
     </FormField>
 
-    <FormField label="Celular" :error="errors.phone" hint="Ex.: 84 123 4567" required>
+    <FormField
+      label="Celular (opcional)"
+      :error="errors.phone"
+      hint="Sem número, a pessoa não é reconhecida noutros cultos."
+    >
       <input
         v-model="props.form.phone"
         class="input"
@@ -49,11 +59,18 @@ onMounted(() => load('classGroups'))
     </FormField>
 
     <FormField label="Género" :error="errors.gender" required>
-      <select v-model="props.form.gender" class="select" :class="{ 'has-error': errors.gender }" :disabled="locked">
-        <option value="">Selecione</option>
-        <option value="female">Feminino</option>
-        <option value="male">Masculino</option>
-      </select>
+      <div class="radio-group" :class="{ 'has-error': errors.gender }" role="radiogroup" aria-label="Género">
+        <label
+          v-for="gender in genders"
+          :key="gender.value"
+          class="radio-option"
+          :class="{ checked: props.form.gender === gender.value, disabled: locked }"
+        >
+          <input v-model="props.form.gender" type="radio" :name="genderGroup" :value="gender.value" :disabled="locked" />
+          <span class="radio-dot" />
+          {{ gender.label }}
+        </label>
+      </div>
     </FormField>
 
     <FormField label="Turma (opcional)" :error="errors.class_group_id">
@@ -70,8 +87,41 @@ onMounted(() => load('classGroups'))
       </select>
     </FormField>
 
-    <FormField label="Local (opcional)" :error="errors.location_id" class="span-2">
+    <FormField label="Zona / bairro (opcional)" :error="errors.location_id" class="span-2">
       <LocationSelect v-model="props.form.location_id" :disabled="locked" :has-error="Boolean(errors.location_id)" />
     </FormField>
   </div>
 </template>
+
+<style scoped>
+.radio-group { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.radio-option {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  padding: 0 14px;
+  border: 1px solid transparent;
+  border-radius: var(--radius);
+  background: var(--c-field);
+  font-weight: 500;
+  color: var(--c-text);
+  cursor: pointer;
+  transition: border-color 0.15s, background 0.15s;
+}
+.radio-option input { position: absolute; opacity: 0; pointer-events: none; }
+.radio-dot {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  border: 2px solid var(--c-text-faint);
+  border-radius: 50%;
+  background: #fff;
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+.radio-option.checked { border-color: var(--c-red); background: #fff; }
+.radio-option.checked .radio-dot { border-color: var(--c-red); box-shadow: inset 0 0 0 3px #fff; background: var(--c-red); }
+.radio-option:focus-within { border-color: var(--c-red); }
+.radio-option.disabled { cursor: default; opacity: 0.7; }
+.radio-group.has-error .radio-option:not(.checked) { border-color: var(--c-red); background: #fff; }
+</style>

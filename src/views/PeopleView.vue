@@ -15,6 +15,7 @@ import EmptyState from '@/components/EmptyState.vue'
 import ExportButton from '@/components/ExportButton.vue'
 import FormField from '@/components/FormField.vue'
 import PersonFields from '@/components/PersonFields.vue'
+import { waitForPendingSaves } from '@/composables/usePendingSaves'
 
 const route = useRoute()
 const auth = useAuthStore()
@@ -27,7 +28,7 @@ const filters = reactive({
   type: route.query.type ?? '',
   gender: '',
   class_group_id: '',
-  province_id: '',
+  location_id: '',
   page: 1,
 })
 const people = ref([])
@@ -49,7 +50,7 @@ async function fetchPeople() {
 
 let timer
 watch(
-  () => [filters.search, filters.type, filters.gender, filters.class_group_id, filters.province_id],
+  () => [filters.search, filters.type, filters.gender, filters.class_group_id, filters.location_id],
   () => {
     clearTimeout(timer)
     timer = setTimeout(() => {
@@ -60,13 +61,13 @@ watch(
 )
 
 onMounted(() => {
-  load('classGroups', 'provinces')
+  load('classGroups', 'locations')
   fetchPeople()
 })
 
-const hasFilters = computed(() => filters.search || filters.type || filters.gender || filters.class_group_id || filters.province_id)
+const hasFilters = computed(() => filters.search || filters.type || filters.gender || filters.class_group_id || filters.location_id)
 function clearFilters() {
-  Object.assign(filters, { search: '', type: '', gender: '', class_group_id: '', province_id: '' })
+  Object.assign(filters, { search: '', type: '', gender: '', class_group_id: '', location_id: '' })
 }
 
 /* --------------------------- Criar / editar --------------------------- */
@@ -101,6 +102,7 @@ function onSelectExisting(person) {
 async function save() {
   saving.value = true
   errors.value = {}
+  await waitForPendingSaves()
   const payload = { ...form }
   if (!auth.isAdmin) delete payload.type
   try {
@@ -153,7 +155,7 @@ async function remove(person) {
             type: filters.type,
             gender: filters.gender,
             class_group_id: filters.class_group_id,
-            province_id: filters.province_id,
+            location_id: filters.location_id,
           }"
         />
         <button class="btn btn-primary" @click="openCreate"><AppIcon name="userPlus" :size="16" /> Nova pessoa</button>
@@ -181,9 +183,9 @@ async function remove(person) {
         <option value="female">Feminino</option>
         <option value="male">Masculino</option>
       </select>
-      <select v-model="filters.province_id" class="select">
-        <option value="">Todas as províncias</option>
-        <option v-for="province in lookups.provinces" :key="province.id" :value="province.id">{{ province.name }}</option>
+      <select v-model="filters.location_id" class="select">
+        <option value="">Todas as zonas / bairros</option>
+        <option v-for="location in lookups.locations" :key="location.id" :value="location.id">{{ location.name }}</option>
       </select>
       <button v-if="hasFilters" class="btn btn-ghost btn-sm" @click="clearFilters">Limpar filtros</button>
       <span class="spacer" />
@@ -200,7 +202,7 @@ async function remove(person) {
     <div v-else class="table-wrap">
       <table class="table">
         <thead>
-          <tr><th>Pessoa</th><th>Turma</th><th>Local</th><th>Tipo</th><th>Presenças</th><th /></tr>
+          <tr><th>Pessoa</th><th>Turma</th><th>Zona / bairro</th><th>Tipo</th><th>Presenças</th><th /></tr>
         </thead>
         <tbody>
           <tr v-for="person in people" :key="person.id" class="clickable" @click="openEdit(person)">
@@ -211,8 +213,8 @@ async function remove(person) {
               </div>
             </td>
             <td data-label="Turma">{{ person.class_group?.name ?? '—' }}</td>
-            <td data-label="Local">
-              <span v-if="person.location">{{ person.location.name }}<span class="cell-sub"> · {{ person.location.province?.name }}</span></span>
+            <td data-label="Zona / bairro">
+              <span v-if="person.location">{{ person.location.name }}</span>
               <span v-else class="faint">—</span>
             </td>
             <td data-label="Tipo">

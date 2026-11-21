@@ -1,14 +1,17 @@
 <script setup>
-import { computed, nextTick, onMounted, ref, watch } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import api, { parseError } from '@/services/api'
 import { useLookups } from '@/composables/useLookups'
 import { useToast } from '@/composables/useToast'
+import { trackPendingSave } from '@/composables/usePendingSaves'
 import AppIcon from './AppIcon.vue'
 
 /**
- * Escolha do local em dois passos: primeiro a província, depois o local dessa província.
- * Permite criar um local novo sem sair do formulário; se já existir um equivalente
- * (mesmo nome ignorando espaços, maiúsculas e acentos), escolhe o existente.
+ * Campo de zona/bairro que é ao mesmo tempo pesquisa e entrada de texto:
+ * - a lista só aparece depois de começar a escrever e mostra as zonas parecidas;
+ * - se o nome escrito não existir, é criado como nova zona ao sair do campo (ou com Enter)
+ *   e fica disponível na lista para os próximos registos.
+ * O nome é comparado como o code do backend (ignora espaços, maiúsculas e acentos).
  */
 const props = defineProps({
   modelValue: { type: [Number, String, null], default: null },
@@ -19,41 +22,18 @@ const emit = defineEmits(['update:modelValue'])
 
 const { lookups, load, refresh } = useLookups()
 const toast = useToast()
-const provinceId = ref('')
 
-onMounted(() => load('provinces', 'locations'))
-
-const locationsOfProvince = computed(() =>
-  lookups.locations.filter((location) => String(location.province_id) === String(provinceId.value)),
-)
-const provinceName = computed(
-  () => lookups.provinces.find((province) => String(province.id) === String(provinceId.value))?.name ?? '',
-)
-
-watch(
-  () => [props.modelValue, lookups.locations.length],
-  () => {
-    const current = lookups.locations.find((location) => String(location.id) === String(props.modelValue))
-    if (current) provinceId.value = String(current.province_id)
-  },
-  { immediate: true },
-)
-
-function onProvinceChange() {
-  emit('update:modelValue', null)
-  cancelAdd()
-}
-
-/* ---------------------------- Novo local ---------------------------- */
-const adding = ref(false)
-const newName = ref('')
-const addError = ref('')
+const text = ref('')
+const open = ref(false)
+const highlighted = ref(-1)
 const saving = ref(false)
-const nameInput = ref(null)
+const error = ref('')
+
+onMounted(() => load('locations'))
 
 /** Mesmo critério do code no backend (Str::slug): "Matola  Rio" → "matola-rio". */
-function toCode(text) {
-  return String(text)
+function toCode(value) {
+  return String(value)
     .normalize('NFD')
     .replace(/[̀-ͯ]/g, '')
     .toLowerCase()
@@ -61,152 +41,257 @@ function toCode(text) {
     .replace(/^-+|-+$/g, '')
 }
 
-async function startAdd() {
-  adding.value = true
-  newName.value = ''
-  addError.value = ''
-  await nextTick()
-  nameInput.value?.focus()
+const selected = computed(() =>
+  lookups.locations.find((location) => String(location.id) === String(props.modelValue)),
+)
+
+// Mostra o nome da zona escolhida (ex.: ao abrir uma pessoa para editar ou ao limpar o formulário).
+watch(
+  () => [props.modelValue, selected.value],
+  ([value, location]) => {
+    if (location) {
+      text.value = location.name
+    } else if ((value === null || value === '') && !open.value && !saving.value) {
+      text.value = ''
+    }
+  },
+  { immediate: true },
+)
+
+const typedCode = computed(() => toCode(text.value))
+const exactMatch = computed(() =>
+  typedCode.value ? lookups.locations.find((location) => location.code === typedCode.value) : null,
+)
+const matches = computed(() => {
+  const code = typedCode.value
+  return code ? lookups.locations.filter((location) => location.code.includes(code)).slice(0, 8) : []
+})
+const canCreate = computed(() => Boolean(typedCode.value) && !exactMatch.value)
+/** Opções navegáveis por teclado: as zonas encontradas e, no fim, "Adicionar". */
+const optionCount = computed(() => matches.value.length + (canCreate.value ? 1 : 0))
+
+function onInput(event) {
+  text.value = event.target.value
+  error.value = ''
+  open.value = true
+  highlighted.value = exactMatch.value ? matches.value.indexOf(exactMatch.value) : -1
+  emit('update:modelValue', exactMatch.value?.id ?? null)
 }
 
-function cancelAdd() {
-  adding.value = false
-  newName.value = ''
-  addError.value = ''
+function choose(location) {
+  text.value = location.name
+  error.value = ''
+  open.value = false
+  emit('update:modelValue', location.id)
 }
 
-function selectExisting(code) {
-  const existing = locationsOfProvince.value.find((location) => location.code === code)
-  if (!existing) return false
-  emit('update:modelValue', existing.id)
-  toast.info(`"${existing.name}" já existia e foi seleccionado.`)
-  cancelAdd()
-  return true
+function clear() {
+  text.value = ''
+  error.value = ''
+  emit('update:modelValue', null)
 }
 
-async function addLocation() {
-  const name = newName.value.trim()
+function create() {
+  const name = text.value.trim().replace(/\s+/g, ' ')
   const code = toCode(name)
-  if (!code) {
-    addError.value = 'Escreva o nome do local.'
+  if (!code || saving.value) {
     return
   }
-  if (selectExisting(code)) return
-
+  open.value = false
   saving.value = true
-  addError.value = ''
-  try {
-    const { data } = await api.post('/locations', { province_id: Number(provinceId.value), name })
-    await refresh('locations')
-    emit('update:modelValue', data.data.id)
-    toast.success(`Local "${data.data.name}" adicionado.`)
-    cancelAdd()
-  } catch (error) {
-    const parsed = parseError(error)
-    // Outro utilizador pode tê-lo criado entretanto: actualiza a lista e escolhe-o.
-    if (parsed.fieldErrors.name) {
+  error.value = ''
+
+  const request = (async () => {
+    try {
+      const { data } = await api.post('/locations', { name })
       await refresh('locations')
-      if (selectExisting(code)) return
+      text.value = data.data.name
+      emit('update:modelValue', data.data.id)
+      toast.success(`Zona / bairro "${data.data.name}" adicionada.`)
+    } catch (err) {
+      const parsed = parseError(err)
+      // Pode ter sido criada entretanto por outro utilizador: actualiza a lista e escolhe-a.
+      await refresh('locations').catch(() => {})
+      const existing = lookups.locations.find((location) => location.code === code)
+      if (existing) {
+        choose(existing)
+      } else {
+        error.value = parsed.fieldErrors.name || parsed.message
+      }
+    } finally {
+      saving.value = false
     }
-    addError.value = parsed.fieldErrors.name || parsed.fieldErrors.province_id || parsed.message
-  } finally {
-    saving.value = false
+  })()
+
+  trackPendingSave(request)
+}
+
+/** Ao sair do campo: zona existente → selecciona; nome novo → cria; vazio → limpa. */
+function commit() {
+  open.value = false
+  if (!typedCode.value) {
+    clear()
+  } else if (exactMatch.value) {
+    choose(exactMatch.value)
+  } else {
+    create()
+  }
+}
+
+function onKeydown(event) {
+  if (event.key === 'ArrowDown') {
+    event.preventDefault()
+    open.value = Boolean(typedCode.value)
+    highlighted.value = Math.min(highlighted.value + 1, optionCount.value - 1)
+  } else if (event.key === 'ArrowUp') {
+    event.preventDefault()
+    highlighted.value = Math.max(highlighted.value - 1, 0)
+  } else if (event.key === 'Enter') {
+    // Enter grava a zona em vez de submeter o formulário inteiro.
+    event.preventDefault()
+    if (highlighted.value >= 0 && highlighted.value < matches.value.length) {
+      choose(matches.value[highlighted.value])
+    } else {
+      commit()
+    }
+  } else if (event.key === 'Escape') {
+    open.value = false
   }
 }
 </script>
 
 <template>
-  <div>
-    <div class="location-select">
-      <select v-model="provinceId" class="select" :disabled="disabled" @change="onProvinceChange">
-        <option value="">Província…</option>
-        <option v-for="province in lookups.provinces" :key="province.id" :value="String(province.id)">
-          {{ province.name }}
-        </option>
-      </select>
-      <select
-        class="select"
-        :class="{ 'has-error': hasError }"
-        :value="modelValue ?? ''"
-        :disabled="disabled || !provinceId"
-        @change="emit('update:modelValue', $event.target.value ? Number($event.target.value) : null)"
-      >
-        <option value="">{{ provinceId && !locationsOfProvince.length ? 'Sem locais nesta província' : 'Local / bairro…' }}</option>
-        <option v-for="location in locationsOfProvince" :key="location.id" :value="location.id">
-          {{ location.name }}
-        </option>
-      </select>
+  <div class="combo">
+    <div class="combo-field">
+      <AppIcon name="search" :size="16" class="combo-icon" />
+      <input
+        class="input"
+        :class="{ 'has-error': hasError || error }"
+        :value="text"
+        :disabled="disabled"
+        :readonly="saving"
+        placeholder="Procure ou escreva a zona / bairro"
+        autocomplete="off"
+        maxlength="255"
+        role="combobox"
+        :aria-expanded="open"
+        @input="onInput"
+        @blur="commit"
+        @keydown="onKeydown"
+      />
+      <span v-if="saving" class="spinner" aria-hidden="true" />
+      <button v-else-if="text && !disabled" type="button" class="clear" title="Limpar" @mousedown.prevent="clear">
+        <AppIcon name="close" :size="14" />
+      </button>
     </div>
 
-    <template v-if="!disabled">
-      <div v-if="adding" class="add-box">
-        <p class="add-title">Novo local em {{ provinceName }}</p>
-        <div class="add-row">
-          <input
-            ref="nameInput"
-            v-model="newName"
-            class="input"
-            :class="{ 'has-error': addError }"
-            placeholder="Ex.: Matola Rio"
-            maxlength="255"
-            @keydown.enter.prevent="addLocation"
-            @keydown.esc.prevent="cancelAdd"
-          />
-          <button type="button" class="btn btn-primary" :disabled="saving" @click="addLocation">
-            {{ saving ? 'A adicionar…' : 'Adicionar' }}
-          </button>
-          <button type="button" class="btn btn-ghost" :disabled="saving" @click="cancelAdd">Cancelar</button>
-        </div>
-        <span v-if="addError" class="add-error">{{ addError }}</span>
-      </div>
+    <div v-if="open && !disabled && optionCount" class="dropdown" role="listbox">
       <button
-        v-else
+        v-for="(location, index) in matches"
+        :key="location.id"
         type="button"
-        class="add-link"
-        :disabled="!provinceId"
-        :title="provinceId ? '' : 'Escolha primeiro a província'"
-        @click="startAdd"
+        class="option"
+        :class="{ active: index === highlighted, current: location.id === selected?.id }"
+        role="option"
+        @mouseenter="highlighted = index"
+        @mousedown.prevent="choose(location)"
       >
-        <AppIcon name="plus" :size="14" />
-        {{ provinceId ? 'Novo local nesta província' : 'Escolha a província para adicionar um local' }}
+        <AppIcon name="map" :size="15" />
+        {{ location.name }}
       </button>
-    </template>
+      <button
+        v-if="canCreate"
+        type="button"
+        class="option option-add"
+        :class="{ active: highlighted === matches.length }"
+        role="option"
+        @mouseenter="highlighted = matches.length"
+        @mousedown.prevent="create"
+      >
+        <AppIcon name="plus" :size="15" />
+        Adicionar "{{ text.trim() }}" como nova zona / bairro
+      </button>
+    </div>
+
+    <span v-if="error" class="combo-error">{{ error }}</span>
   </div>
 </template>
 
 <style scoped>
-.location-select { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-.add-link {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  margin-top: 8px;
-  padding: 2px 0;
+.combo { position: relative; }
+.combo-field { position: relative; }
+.combo-icon {
+  position: absolute;
+  left: 14px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--c-text-faint);
+  pointer-events: none;
+}
+.combo-field .input { padding-left: 40px; padding-right: 40px; }
+.clear {
+  position: absolute;
+  right: 10px;
+  top: 50%;
+  transform: translateY(-50%);
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
   border: none;
-  background: none;
-  font: inherit;
-  font-size: 0.84rem;
-  font-weight: 600;
-  color: var(--c-red);
+  border-radius: 50%;
+  background: transparent;
+  color: var(--c-text-faint);
   cursor: pointer;
 }
-.add-link:disabled { color: var(--c-text-faint); font-weight: 500; cursor: default; }
-.add-link:not(:disabled):hover { text-decoration: underline; }
-.add-box {
-  margin-top: 10px;
-  padding: 12px;
-  border: 1px dashed var(--c-border);
+.clear:hover { background: var(--c-border); color: var(--c-text); }
+.spinner {
+  position: absolute;
+  right: 14px;
+  top: 50%;
+  width: 16px;
+  height: 16px;
+  margin-top: -8px;
+  border: 2px solid var(--c-border);
+  border-top-color: var(--c-text);
+  border-radius: 50%;
+  animation: spin 0.7s linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+.dropdown {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  right: 0;
+  background: #fff;
+  border: 1px solid var(--c-border);
   border-radius: var(--radius);
-  background: #fafbfc;
+  box-shadow: var(--shadow);
+  z-index: 20;
+  padding: 6px;
+  max-height: 280px;
+  overflow-y: auto;
 }
-.add-title { margin: 0 0 8px; font-size: 0.82rem; font-weight: 600; color: var(--c-text-soft); }
-.add-row { display: flex; gap: 8px; }
-.add-row .input { flex: 1; min-width: 0; background: #fff; }
-.add-error { display: block; margin-top: 6px; font-size: 0.8rem; color: var(--c-red); }
-@media (max-width: 640px) {
-  .location-select { grid-template-columns: 1fr; }
-  .add-row { flex-wrap: wrap; }
-  .add-row .input { flex-basis: 100%; }
-  .add-row .btn { flex: 1; }
+.option {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 10px;
+  border: none;
+  background: transparent;
+  border-radius: var(--radius-sm);
+  text-align: left;
+  font: inherit;
+  font-size: 0.92rem;
+  color: var(--c-text);
+  cursor: pointer;
 }
+.option :deep(svg) { color: var(--c-text-faint); flex: none; }
+.option.active { background: var(--c-muted-bg); }
+.option.current { font-weight: 600; }
+.option-add { color: var(--c-red); font-weight: 600; }
+.option-add :deep(svg) { color: var(--c-red); }
+.option + .option-add { margin-top: 4px; border-top: 1px solid var(--c-border); border-radius: 0 0 var(--radius-sm) var(--radius-sm); }
+.combo-error { display: block; margin-top: 6px; font-size: 0.8rem; color: var(--c-red); }
 </style>

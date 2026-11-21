@@ -19,6 +19,7 @@ const props = defineProps({
   countKey: { type: String, default: '' },
   countLabel: { type: String, default: '' },
   placeholder: { type: String, default: '' },
+  params: { type: Object, default: () => ({}) },
 })
 const emit = defineEmits(['changed'])
 
@@ -38,7 +39,7 @@ const filtered = computed(() => {
 async function fetchItems() {
   loading.value = true
   try {
-    const { data } = await api.get(props.endpoint)
+    const { data } = await api.get(props.endpoint, { params: props.params })
     items.value = data.data
   } catch (error) {
     toast.error(parseError(error).message)

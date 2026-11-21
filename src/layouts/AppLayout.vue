@@ -28,7 +28,7 @@ const sections = computed(() => {
         { to: 'groups', label: 'Grupos', icon: 'group' },
         { to: 'users', label: 'Utilizadores', icon: 'shield' },
         { to: 'class-groups', label: 'Turmas', icon: 'book' },
-        { to: 'locations', label: 'Províncias e locais', icon: 'map' },
+        { to: 'locations', label: 'Zonas / bairros', icon: 'map' },
       ],
     },
   ]

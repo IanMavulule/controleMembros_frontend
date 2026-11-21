@@ -92,7 +92,7 @@ const routes = [
         path: "locais",
         name: "locations",
         component: () => import("@/views/admin/LocationsView.vue"),
-        meta: { admin: true, title: "Locais" },
+        meta: { admin: true, title: "Zonas / bairros" },
       },
     ],
   },

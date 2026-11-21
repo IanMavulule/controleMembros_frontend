@@ -2,12 +2,11 @@ import { reactive } from 'vue'
 import api from '@/services/api'
 
 /**
- * Listas de apoio (turmas, províncias, locais, programas) carregadas uma vez
+ * Listas de apoio (turmas, zonas/bairros, programas) carregadas uma vez
  * e partilhadas entre ecrãs. Chamar refresh(nome) depois de alterar uma delas.
  */
 const state = reactive({
   classGroups: [],
-  provinces: [],
   locations: [],
   programs: [],
 })
@@ -15,7 +14,6 @@ const pending = {}
 
 const loaders = {
   classGroups: async () => (await api.get('/class-groups')).data.data,
-  provinces: async () => (await api.get('/provinces')).data.data,
   locations: async () => (await api.get('/locations', { params: { per_page: 500 } })).data.data,
   programs: async () => (await api.get('/programs', { params: { per_page: 200, is_active: true } })).data.data,
 }
