@@ -5,7 +5,7 @@ import api, { cleanParams, parseError } from '@/services/api'
 import { useAuthStore } from '@/stores/auth'
 import { useToast } from '@/composables/useToast'
 import { useConfirm } from '@/composables/useConfirm'
-import { formatDate, formatDateTime, formatPhone, nowTime } from '@/utils/format'
+import { formatDate, formatDateTime, formatPhone, initials, nowTime } from '@/utils/format'
 import { emptyPersonForm, personToForm } from '@/utils/person'
 import AppIcon from '@/components/AppIcon.vue'
 import AppModal from '@/components/AppModal.vue'
@@ -90,15 +90,17 @@ async function removeAttendee(person) {
 }
 
 /* ------------------------- Registar presença -------------------------- */
-const personForm = reactive(emptyPersonForm())
+const personForm = reactive({ ...emptyPersonForm(), type: 'visitor' })
 const selectedPerson = ref(null)
 const registerErrors = ref({})
 const registering = ref(false)
 const phoneMatch = ref(null)
 
+// Escolher uma pessoa já registada preenche o formulário com os dados dela; os campos ficam
+// editáveis e, ao confirmar, a presença é registada e os dados dela actualizados.
 function selectPerson(person) {
   selectedPerson.value = person
-  Object.assign(personForm, personToForm(person))
+  Object.assign(personForm, { ...personToForm(person), type: person.type })
   registerErrors.value = {}
   phoneMatch.value = null
 }
@@ -107,7 +109,7 @@ function resetRegister() {
   selectedPerson.value = null
   phoneMatch.value = null
   registerErrors.value = {}
-  Object.assign(personForm, emptyPersonForm())
+  Object.assign(personForm, { ...emptyPersonForm(), type: 'visitor' })
 }
 
 // Se o número escrito já pertence a alguém, propõe usar essa pessoa.
@@ -137,7 +139,7 @@ async function register() {
   registering.value = true
   registerErrors.value = {}
   await waitForPendingSaves()
-  const payload = selectedPerson.value ? { person_id: selectedPerson.value.id } : { ...personForm }
+  const payload = selectedPerson.value ? { person_id: selectedPerson.value.id, ...personForm } : { ...personForm }
   try {
     const { data } = await api.post(`/worships/${route.params.id}/attendances`, payload)
     if (data.promoted_to_member) toast.info(`🎉 ${data.message}`)
@@ -278,6 +280,14 @@ onMounted(() => {
             :params="{ search: attendanceFilters.search, type: attendanceFilters.type }"
             label="Exportar presentes"
           />
+          <!-- As estatísticas (dashboard) são só do admin. -->
+          <RouterLink
+            v-if="auth.isAdmin"
+            :to="{ name: 'dashboard-worship', params: { id: worship.id } }"
+            class="btn btn-ghost"
+          >
+            <AppIcon name="dashboard" :size="16" /> Estatísticas
+          </RouterLink>
           <template v-if="!isFinished">
             <button class="btn btn-ghost" @click="openEdit"><AppIcon name="edit" :size="16" /> Editar</button>
             <button class="btn btn-primary" @click="openFinish">
@@ -311,11 +321,12 @@ onMounted(() => {
         <section v-else class="card register">
           <h2 class="card-title">Registar presença</h2>
           <p class="muted hint-text">
-            Escreva o nome: se a pessoa já estiver registada, escolha-a na lista. Caso contrário, preencha os dados.
+            Escreva o nome: se a pessoa já estiver registada, escolha-a na lista e corrija os dados se for preciso.
+            Caso contrário, preencha os dados.
           </p>
 
           <div v-if="selectedPerson" class="selected">
-            <span class="avatar">{{ selectedPerson.name[0] }}{{ selectedPerson.surname[0] }}</span>
+            <span class="avatar">{{ initials(selectedPerson.name) }}</span>
             <div class="selected-main">
               <strong>{{ selectedPerson.full_name }}</strong>
               <span>
@@ -338,10 +349,33 @@ onMounted(() => {
           </div>
 
           <form @submit.prevent="register">
-            <PersonFields :form="personForm" :errors="registerErrors" :locked="Boolean(selectedPerson)" @select="selectPerson" />
+            <PersonFields :form="personForm" :errors="registerErrors" :suggest="!selectedPerson" @select="selectPerson" />
+            <FormField
+              label="Tipo"
+              :error="registerErrors.type"
+              style="margin-top: 14px"
+              hint="Visitante passa a membro ao 5.º culto. Quem for registado como membro fica membro."
+            >
+              <div class="tabs">
+                <button
+                  type="button"
+                  :class="{ active: personForm.type === 'visitor' }"
+                  @click="personForm.type = 'visitor'"
+                >
+                  Visitante
+                </button>
+                <button
+                  type="button"
+                  :class="{ active: personForm.type === 'member' }"
+                  @click="personForm.type = 'member'"
+                >
+                  Membro
+                </button>
+              </div>
+            </FormField>
             <button class="btn btn-accent btn-block" style="margin-top: 18px" :disabled="registering || alreadyPresent">
               <AppIcon name="check" :size="16" />
-              {{ registering ? 'A registar…' : selectedPerson ? 'Confirmar presença' : 'Registar e confirmar presença' }}
+              {{ registering ? 'A registar…' : selectedPerson ? 'Confirmar presença e guardar dados' : 'Registar e confirmar presença' }}
             </button>
           </form>
         </section>

@@ -21,7 +21,7 @@ const { carryQuery } = usePeriodFilter('month')
 const worship = ref(null)
 const stats = ref(null)
 
-const filters = reactive({ search: '', type: '', gender: '', class_group_id: '', page: 1 })
+const filters = reactive({ search: '', type: '', gender: '', class_group_id: '', location_id: '', page: 1 })
 const people = ref([])
 const meta = ref(null)
 const loadingPeople = ref(true)
@@ -53,7 +53,7 @@ async function fetchPeople() {
 
 let timer
 watch(
-  () => [filters.search, filters.type, filters.gender, filters.class_group_id],
+  () => [filters.search, filters.type, filters.gender, filters.class_group_id, filters.location_id],
   () => {
     clearTimeout(timer)
     timer = setTimeout(() => {
@@ -70,10 +70,17 @@ onMounted(() => {
 })
 
 const maxClass = computed(() => Math.max(1, ...(stats.value?.by_class_group ?? []).map((c) => c.total)))
-const hasFilters = computed(() => filters.search || filters.type || filters.gender || filters.class_group_id)
+const maxLocation = computed(() => Math.max(1, ...(stats.value?.by_location ?? []).map((l) => l.total)))
+/** Zona/bairro escolhida no painel (para mostrar o filtro activo). */
+const selectedLocation = computed(() =>
+  (stats.value?.by_location ?? []).find((location) => String(location.id) === String(filters.location_id)),
+)
+const hasFilters = computed(
+  () => filters.search || filters.type || filters.gender || filters.class_group_id || filters.location_id,
+)
 
 function clearFilters() {
-  Object.assign(filters, { search: '', type: '', gender: '', class_group_id: '' })
+  Object.assign(filters, { search: '', type: '', gender: '', class_group_id: '', location_id: '' })
 }
 </script>
 
@@ -101,7 +108,13 @@ function clearFilters() {
       <div v-if="worship" class="row">
         <ExportButton
           :url="`/exports/worships/${worship.id}/attendances`"
-          :params="{ search: filters.search, type: filters.type, gender: filters.gender, class_group_id: filters.class_group_id }"
+          :params="{
+            search: filters.search,
+            type: filters.type,
+            gender: filters.gender,
+            class_group_id: filters.class_group_id,
+            location_id: filters.location_id,
+          }"
           label="Exportar presentes"
         />
         <RouterLink :to="{ name: 'worship', params: { id: worship.id } }" class="btn btn-ghost">
@@ -116,6 +129,8 @@ function clearFilters() {
       <StatCard label="Visitantes" :value="stats?.visitors" icon="userPlus" tone="yellow" :loading="!stats" />
       <StatCard label="Primeira vez" :value="stats?.first_time" icon="flag" tone="red" :loading="!stats"
         hint="Sem presenças em cultos anteriores" />
+      <StatCard label="Homens" :value="stats?.by_gender.male" icon="user" tone="dark" :loading="!stats" />
+      <StatCard label="Mulheres" :value="stats?.by_gender.female" icon="user" tone="red" :loading="!stats" />
     </div>
 
     <div class="columns">
@@ -209,6 +224,28 @@ function clearFilters() {
             <strong>{{ classGroup.total }}</strong>
           </button>
         </section>
+        <section class="card">
+          <h2 class="card-title">Por zona / bairro</h2>
+          <p v-if="stats && !stats.by_location.length" class="muted" style="margin: 0">Sem dados.</p>
+          <div class="location-list">
+            <button
+              v-for="location in stats?.by_location ?? []"
+              :key="location.id ?? 'none'"
+              class="class-row"
+              :class="{ active: String(filters.location_id) === String(location.id) }"
+              :disabled="location.id === null"
+              :title="`${location.name}: ${location.total} pessoa(s)`"
+              @click="filters.location_id = String(filters.location_id) === String(location.id) ? '' : location.id"
+            >
+              <span class="class-name">{{ location.name }}</span>
+              <span class="class-bar"><span :style="{ width: `${(location.total / maxLocation) * 100}%` }" /></span>
+              <strong>{{ location.total }}</strong>
+            </button>
+          </div>
+          <p v-if="selectedLocation" class="muted filter-note">
+            A mostrar só quem vive em {{ selectedLocation.name }}. Clique de novo para limpar.
+          </p>
+        </section>
       </aside>
     </div>
   </div>
@@ -220,7 +257,9 @@ function clearFilters() {
 .crumbs a:hover { color: var(--c-text); }
 .crumbs span { color: var(--c-text); font-weight: 500; }
 .eyebrow { margin: 0 0 4px; font-size: 0.76rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; color: var(--c-red); }
-.stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; margin-bottom: 22px; }
+.stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin-bottom: 22px; }
+.location-list { max-height: 360px; overflow-y: auto; padding: 0 8px; margin: 0 -8px; }
+.filter-note { margin: 10px 0 0; font-size: 0.8rem; }
 .columns { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 18px; align-items: start; }
 .class-row {
   width: 100%;

@@ -29,18 +29,22 @@ const genders = [
 
 <template>
   <div class="grid-2">
-    <FormField label="Primeiro nome" :error="errors.name" required>
+    <FormField label="Nome completo" :error="errors.name" class="span-2" required>
       <PersonCombobox
         v-if="suggest && !locked"
         v-model="props.form.name"
+        placeholder="Ex.: Maria Cossa"
         :has-error="Boolean(errors.name)"
         @select="emit('select', $event)"
       />
-      <input v-else v-model="props.form.name" class="input" :class="{ 'has-error': errors.name }" :disabled="locked" />
-    </FormField>
-
-    <FormField label="Apelido" :error="errors.surname" required>
-      <input v-model="props.form.surname" class="input" :class="{ 'has-error': errors.surname }" :disabled="locked" />
+      <input
+        v-else
+        v-model="props.form.name"
+        class="input"
+        :class="{ 'has-error': errors.name }"
+        placeholder="Ex.: Maria Cossa"
+        :disabled="locked"
+      />
     </FormField>
 
     <FormField

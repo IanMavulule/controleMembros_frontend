@@ -1,7 +1,6 @@
 export function emptyPersonForm() {
   return {
     name: '',
-    surname: '',
     phone: '',
     gender: '',
     class_group_id: null,
@@ -13,7 +12,6 @@ export function emptyPersonForm() {
 export function personToForm(person) {
   return {
     name: person.name,
-    surname: person.surname,
     phone: person.phone,
     gender: person.gender,
     class_group_id: person.class_group_id ?? null,

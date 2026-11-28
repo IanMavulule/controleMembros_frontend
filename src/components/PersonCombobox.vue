@@ -1,7 +1,7 @@
 <script setup>
 import { onBeforeUnmount, ref, watch } from 'vue'
 import api from '@/services/api'
-import { formatPhone } from '@/utils/format'
+import { formatPhone, initials } from '@/utils/format'
 
 /**
  * Campo de nome com sugestões: enquanto se escreve, procura pessoas com nome
@@ -125,7 +125,7 @@ watch(
         @mouseenter="highlighted = index"
         @click="choose(person)"
       >
-        <span class="avatar">{{ person.name[0] }}{{ person.surname[0] }}</span>
+        <span class="avatar">{{ initials(person.name) }}</span>
         <span class="option-main">
           <strong>{{ person.full_name }}</strong>
           <span>{{ formatPhone(person.phone) }} · {{ person.class_group?.name ?? 'Sem turma' }}</span>

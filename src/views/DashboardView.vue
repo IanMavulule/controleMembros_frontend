@@ -43,6 +43,7 @@ onMounted(() => {
 const people = computed(() => data.value?.people ?? {})
 const attendance = computed(() => data.value?.attendance ?? {})
 const maxAttendances = computed(() => Math.max(1, ...(data.value?.by_program ?? []).map((p) => p.attendances)))
+const maxLocation = computed(() => Math.max(1, ...(data.value?.by_location ?? []).map((l) => l.total)))
 
 function openProgram(program) {
   router.push({ name: 'dashboard-program', params: { id: program.id }, query: carryQuery.value })
@@ -72,7 +73,7 @@ function openProgram(program) {
     </div>
 
     <p class="section-label">Pessoas (situação actual)</p>
-    <div class="stats">
+    <div class="stats stats-6">
       <StatCard label="Pessoas registadas" :value="people.total" icon="people" :loading="loading"
         :hint="`${people.new_in_period ?? 0} nova(s) no período`" />
       <StatCard label="Membros" :value="people.members" icon="star" tone="green" :loading="loading"
@@ -80,6 +81,10 @@ function openProgram(program) {
       <StatCard label="Visitantes" :value="people.visitors" icon="userPlus" tone="yellow" :loading="loading" />
       <StatCard label="Programas activos" :value="data?.programs.active" icon="layers" tone="dark" :loading="loading"
         :hint="`${data?.programs.total ?? 0} no total`" />
+      <StatCard label="Homens" :value="people.by_gender?.male" icon="user" tone="dark" :loading="loading"
+        hint="Pessoas registadas" />
+      <StatCard label="Mulheres" :value="people.by_gender?.female" icon="user" tone="red" :loading="loading"
+        hint="Pessoas registadas" />
     </div>
 
     <p class="section-label">Cultos e presenças no período</p>
@@ -131,6 +136,14 @@ function openProgram(program) {
           ]"
         />
 
+        <h2 class="card-title" style="margin-top: 26px">Género das pessoas registadas</h2>
+        <SplitBar
+          :parts="[
+            { label: 'Mulheres', value: people.by_gender?.female ?? 0, color: 'var(--c-red)' },
+            { label: 'Homens', value: people.by_gender?.male ?? 0, color: 'var(--c-black)' },
+          ]"
+        />
+
         <h2 class="card-title" style="margin-top: 26px">Presenças no período</h2>
         <SplitBar
           :parts="[
@@ -139,9 +152,33 @@ function openProgram(program) {
           ]"
         />
 
+        <h2 class="card-title" style="margin-top: 26px">Presentes no período por género</h2>
+        <SplitBar
+          :parts="[
+            { label: 'Mulheres', value: attendance.by_gender?.female ?? 0, color: 'var(--c-red)' },
+            { label: 'Homens', value: attendance.by_gender?.male ?? 0, color: 'var(--c-black)' },
+          ]"
+        />
+
         <RouterLink :to="{ name: 'people', query: { type: 'visitor' } }" class="btn btn-ghost btn-block" style="margin-top: 24px">
           Ver visitantes <AppIcon name="arrowRight" :size="16" />
         </RouterLink>
+      </section>
+
+      <section class="card locations-card">
+        <div class="row" style="margin-bottom: 12px">
+          <h2 class="card-title" style="margin: 0">Zonas / bairros</h2>
+          <span class="spacer" />
+          <span class="faint">Pessoas presentes no período</span>
+        </div>
+        <EmptyState v-if="!loading && !data?.by_location.length" icon="map" title="Sem presenças no período" />
+        <div v-else class="location-list">
+          <div v-for="location in data?.by_location ?? []" :key="location.id ?? 'none'" class="location-row">
+            <span class="location-name" :class="{ faint: location.id === null }">{{ location.name }}</span>
+            <span class="location-bar"><span :style="{ width: `${(location.total / maxLocation) * 100}%` }" /></span>
+            <strong>{{ location.total }}</strong>
+          </div>
+        </div>
       </section>
     </div>
   </div>
@@ -165,6 +202,28 @@ function openProgram(program) {
   margin-bottom: 22px;
 }
 .stats-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.stats-6 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.locations-card { grid-column: 1 / -1; }
+.location-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  column-gap: 28px;
+  max-height: 420px;
+  overflow-y: auto;
+}
+.location-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 90px 34px;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 0;
+  border-bottom: 1px solid var(--c-border);
+  font-size: 0.88rem;
+}
+.location-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.location-bar { height: 6px; border-radius: 999px; background: var(--c-muted-bg); overflow: hidden; }
+.location-bar span { display: block; height: 100%; background: var(--c-red); border-radius: 999px; }
+.location-row strong { text-align: right; }
 .columns { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); gap: 18px; align-items: start; }
 .program-cell { display: flex; flex-direction: column; gap: 6px; align-items: flex-start; }
 .mini-bar { width: 140px; height: 4px; border-radius: 999px; background: var(--c-muted-bg); overflow: hidden; }

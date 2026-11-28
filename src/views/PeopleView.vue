@@ -104,7 +104,6 @@ async function save() {
   errors.value = {}
   await waitForPendingSaves()
   const payload = { ...form }
-  if (!auth.isAdmin) delete payload.type
   try {
     const { data } = editing.value
       ? await api.put(`/people/${editing.value.id}`, payload)
@@ -165,7 +164,7 @@ async function remove(person) {
     <div class="toolbar">
       <div class="search-input" style="flex: 1">
         <AppIcon name="search" :size="16" />
-        <input v-model="filters.search" class="input" placeholder="Nome, apelido ou número…" />
+        <input v-model="filters.search" class="input" placeholder="Nome ou número…" />
       </div>
       <div class="tabs">
         <button :class="{ active: !filters.type }" @click="filters.type = ''">Todos</button>
@@ -247,7 +246,7 @@ async function remove(person) {
       </div>
       <form id="person-form" @submit.prevent="save">
         <PersonFields :form="form" :errors="errors" :suggest="!editing" @select="onSelectExisting" />
-        <FormField v-if="auth.isAdmin" label="Tipo" :error="errors.type" style="margin-top: 14px"
+        <FormField label="Tipo" :error="errors.type" style="margin-top: 14px"
           hint="Normalmente automático: passa a membro ao 5.º culto.">
           <div class="tabs">
             <button type="button" :class="{ active: form.type === 'visitor' }" @click="form.type = 'visitor'">Visitante</button>
