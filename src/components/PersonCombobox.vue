@@ -5,7 +5,8 @@ import { formatPhone, initials } from '@/utils/format'
 
 /**
  * Campo de nome com sugestões: enquanto se escreve, procura pessoas com nome
- * parecido e com número de celular (sem número, cada registo é uma pessoa nova).
+ * parecido, com ou sem número de celular. A pessoa escolhida é identificada pelo id,
+ * por isso quem não tem número também é reaproveitado em vez de ser criado de novo.
  * Escolher uma emite "select" com a pessoa completa.
  */
 const props = defineProps({
@@ -45,7 +46,7 @@ function schedule(term) {
 async function search(query) {
   const current = ++requestId
   try {
-    const { data } = await api.get('/people', { params: { search: query, has_phone: 1, per_page: 8 } })
+    const { data } = await api.get('/people', { params: { search: query, per_page: 8 } })
     if (current !== requestId) return
     results.value = data.data
     highlighted.value = results.value.length ? 0 : -1

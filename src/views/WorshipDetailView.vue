@@ -371,6 +371,13 @@ onMounted(() => {
                 >
                   Membro
                 </button>
+                <button
+                  type="button"
+                  :class="{ active: personForm.type === 'obreiro' }"
+                  @click="personForm.type = 'obreiro'"
+                >
+                  Obreiro
+                </button>
               </div>
             </FormField>
             <button class="btn btn-accent btn-block" style="margin-top: 18px" :disabled="registering || alreadyPresent">
