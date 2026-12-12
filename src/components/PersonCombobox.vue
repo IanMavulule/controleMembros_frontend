@@ -131,7 +131,7 @@ watch(
           <strong>{{ person.full_name }}</strong>
           <span>{{ formatPhone(person.phone) }} · {{ person.class_group?.name ?? 'Sem turma' }}</span>
         </span>
-        <span class="badge" :class="person.type === 'member' ? 'badge-member' : 'badge-visitor'">
+        <span class="badge" :class="`badge-${person.type}`">
           {{ person.type_label }}
         </span>
       </button>

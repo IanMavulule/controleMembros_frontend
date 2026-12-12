@@ -349,37 +349,14 @@ onMounted(() => {
           </div>
 
           <form @submit.prevent="register">
-            <PersonFields :form="personForm" :errors="registerErrors" :suggest="!selectedPerson" @select="selectPerson" />
-            <FormField
-              label="Tipo"
-              :error="registerErrors.type"
-              style="margin-top: 14px"
-              hint="Visitante passa a membro ao 5.º culto. Quem for registado como membro fica membro."
-            >
-              <div class="tabs">
-                <button
-                  type="button"
-                  :class="{ active: personForm.type === 'visitor' }"
-                  @click="personForm.type = 'visitor'"
-                >
-                  Visitante
-                </button>
-                <button
-                  type="button"
-                  :class="{ active: personForm.type === 'member' }"
-                  @click="personForm.type = 'member'"
-                >
-                  Membro
-                </button>
-                <button
-                  type="button"
-                  :class="{ active: personForm.type === 'obreiro' }"
-                  @click="personForm.type = 'obreiro'"
-                >
-                  Obreiro
-                </button>
-              </div>
-            </FormField>
+            <PersonFields
+              :form="personForm"
+              :errors="registerErrors"
+              :suggest="!selectedPerson"
+              show-type
+              type-hint="Visitante passa a membro ao 5.º culto. Quem for registado como membro ou obreiro mantém-se."
+              @select="selectPerson"
+            />
             <button class="btn btn-accent btn-block" style="margin-top: 18px" :disabled="registering || alreadyPresent">
               <AppIcon name="check" :size="16" />
               {{ registering ? 'A registar…' : selectedPerson ? 'Confirmar presença e guardar dados' : 'Registar e confirmar presença' }}
@@ -398,6 +375,7 @@ onMounted(() => {
               <button :class="{ active: !attendanceFilters.type }" @click="attendanceFilters.type = ''">Todos</button>
               <button :class="{ active: attendanceFilters.type === 'member' }" @click="attendanceFilters.type = 'member'">Membros</button>
               <button :class="{ active: attendanceFilters.type === 'visitor' }" @click="attendanceFilters.type = 'visitor'">Visitantes</button>
+              <button :class="{ active: attendanceFilters.type === 'obreiro' }" @click="attendanceFilters.type = 'obreiro'">Obreiros</button>
             </div>
           </div>
 
@@ -422,7 +400,7 @@ onMounted(() => {
                   </td>
                   <td data-label="Turma">{{ person.class_group?.name ?? '—' }}</td>
                   <td data-label="Tipo">
-                    <span class="badge" :class="person.type === 'member' ? 'badge-member' : 'badge-visitor'">{{ person.type_label }}</span>
+                    <span class="badge" :class="`badge-${person.type}`">{{ person.type_label }}</span>
                   </td>
                   <td data-label="Registo" class="faint">{{ formatDateTime(person.registered_at) }}</td>
                   <td data-label="" class="actions">

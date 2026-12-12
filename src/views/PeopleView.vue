@@ -13,7 +13,6 @@ import AppModal from '@/components/AppModal.vue'
 import AppPagination from '@/components/AppPagination.vue'
 import EmptyState from '@/components/EmptyState.vue'
 import ExportButton from '@/components/ExportButton.vue'
-import FormField from '@/components/FormField.vue'
 import PersonFields from '@/components/PersonFields.vue'
 import { waitForPendingSaves } from '@/composables/usePendingSaves'
 
@@ -144,7 +143,7 @@ async function remove(person) {
     <div class="page-header">
       <div>
         <h1 class="page-title">Pessoas</h1>
-        <p class="page-subtitle">Membros e visitantes. Um visitante passa a membro ao 5.º culto.</p>
+        <p class="page-subtitle">Membros, visitantes e obreiros. Um visitante passa a membro ao 5.º culto.</p>
       </div>
       <div class="row">
         <ExportButton
@@ -170,6 +169,7 @@ async function remove(person) {
         <button :class="{ active: !filters.type }" @click="filters.type = ''">Todos</button>
         <button :class="{ active: filters.type === 'member' }" @click="filters.type = 'member'">Membros</button>
         <button :class="{ active: filters.type === 'visitor' }" @click="filters.type = 'visitor'">Visitantes</button>
+        <button :class="{ active: filters.type === 'obreiro' }" @click="filters.type = 'obreiro'">Obreiros</button>
       </div>
     </div>
     <div class="toolbar">
@@ -217,7 +217,7 @@ async function remove(person) {
               <span v-else class="faint">—</span>
             </td>
             <td data-label="Tipo">
-              <span class="badge" :class="person.type === 'member' ? 'badge-member' : 'badge-visitor'">{{ person.type_label }}</span>
+              <span class="badge" :class="`badge-${person.type}`">{{ person.type_label }}</span>
             </td>
             <td data-label="Presenças">
               <div class="attend">
@@ -245,14 +245,14 @@ async function remove(person) {
         Esta pessoa já está registada. Pode actualizar os dados dela abaixo.
       </div>
       <form id="person-form" @submit.prevent="save">
-        <PersonFields :form="form" :errors="errors" :suggest="!editing" @select="onSelectExisting" />
-        <FormField label="Tipo" :error="errors.type" style="margin-top: 14px"
-          hint="Normalmente automático: passa a membro ao 5.º culto.">
-          <div class="tabs">
-            <button type="button" :class="{ active: form.type === 'visitor' }" @click="form.type = 'visitor'">Visitante</button>
-            <button type="button" :class="{ active: form.type === 'member' }" @click="form.type = 'member'">Membro</button>
-          </div>
-        </FormField>
+        <PersonFields
+          :form="form"
+          :errors="errors"
+          :suggest="!editing"
+          show-type
+          type-hint="Visitante passa a membro ao 5.º culto. Membro e obreiro mantêm-se."
+          @select="onSelectExisting"
+        />
       </form>
       <template #footer>
         <button v-if="editing && auth.isAdmin" class="btn btn-danger-ghost" style="margin-right: auto" @click="remove(editing)">
