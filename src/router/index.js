@@ -58,6 +58,12 @@ const routes = [
         meta: { title: "Pessoas" },
       },
       {
+        path: "relacionamentos",
+        name: "relationships",
+        component: () => import("@/views/RelationshipsView.vue"),
+        meta: { title: "Relacionamentos" },
+      },
+      {
         path: "perfil",
         name: "profile",
         component: () => import("@/views/ProfileView.vue"),

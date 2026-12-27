@@ -15,6 +15,7 @@ import ExportButton from '@/components/ExportButton.vue'
 import RefreshButton from '@/components/RefreshButton.vue'
 import FormField from '@/components/FormField.vue'
 import PersonFields from '@/components/PersonFields.vue'
+import RelationshipField from '@/components/RelationshipField.vue'
 import { waitForPendingSaves } from '@/composables/usePendingSaves'
 import WorshipForm from '@/components/WorshipForm.vue'
 
@@ -99,6 +100,7 @@ async function removeAttendee(person) {
 /* ------------------------- Registar presença -------------------------- */
 const personForm = reactive({ ...emptyPersonForm(), type: 'visitor' })
 const selectedPerson = ref(null)
+const relationship = ref(null)
 const registerErrors = ref({})
 const registering = ref(false)
 const phoneMatch = ref(null)
@@ -107,6 +109,7 @@ const phoneMatch = ref(null)
 // editáveis e, ao confirmar, a presença é registada e os dados dela actualizados.
 function selectPerson(person) {
   selectedPerson.value = person
+  relationship.value = null
   Object.assign(personForm, { ...personToForm(person), type: person.type })
   registerErrors.value = {}
   phoneMatch.value = null
@@ -114,6 +117,7 @@ function selectPerson(person) {
 
 function resetRegister() {
   selectedPerson.value = null
+  relationship.value = null
   phoneMatch.value = null
   registerErrors.value = {}
   Object.assign(personForm, { ...emptyPersonForm(), type: 'visitor' })
@@ -146,7 +150,13 @@ async function register() {
   registering.value = true
   registerErrors.value = {}
   await waitForPendingSaves()
-  const payload = selectedPerson.value ? { person_id: selectedPerson.value.id, ...personForm } : { ...personForm }
+  const payload = { ...personForm }
+  if (selectedPerson.value) payload.person_id = selectedPerson.value.id
+  if (relationship.value) {
+    payload.partner_id = relationship.value.person.id
+    payload.relationship_type = relationship.value.type
+    payload.relationship_started_at = relationship.value.started_at || null
+  }
   try {
     const { data } = await api.post(`/worships/${route.params.id}/attendances`, payload)
     if (data.promoted_to_member) toast.info(`🎉 ${data.message}`)
@@ -364,6 +374,13 @@ onMounted(() => {
               show-type
               type-hint="Visitante passa a membro ao 5.º culto. Quem for registado como membro ou obreiro mantém-se."
               @select="selectPerson"
+            />
+            <RelationshipField
+              v-model="relationship"
+              style="margin-top: 16px"
+              :gender="personForm.gender"
+              :relationship="selectedPerson?.relationship"
+              :errors="registerErrors"
             />
             <button class="btn btn-accent btn-block" style="margin-top: 18px" :disabled="registering || alreadyPresent">
               <AppIcon name="check" :size="16" />

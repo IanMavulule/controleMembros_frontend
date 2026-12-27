@@ -11,6 +11,7 @@ const paths = {
   dashboard: '<rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/>',
   church: '<path d="M12 2v4M10 4h4"/><path d="m18 10-6-4-6 4"/><path d="M6 10v11h12V10"/><path d="M10 21v-5a2 2 0 0 1 4 0v5"/>',
   people: '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>',
+  rings: '<circle cx="8.5" cy="14" r="6"/><circle cx="15.5" cy="14" r="6"/><path d="m6.5 3 2 2.5 2-2.5"/>',
   calendar: '<rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/>',
   layers: '<path d="m12 2 10 5-10 5L2 7l10-5Z"/><path d="m2 17 10 5 10-5"/><path d="m2 12 10 5 10-5"/>',
   group: '<circle cx="12" cy="8" r="3"/><circle cx="5" cy="10" r="2"/><circle cx="19" cy="10" r="2"/><path d="M7 20v-1a5 5 0 0 1 10 0v1"/><path d="M2 20v-.5A3.5 3.5 0 0 1 5.5 16"/><path d="M22 20v-.5a3.5 3.5 0 0 0-3.5-3.5"/>',
