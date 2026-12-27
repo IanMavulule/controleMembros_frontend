@@ -406,9 +406,7 @@ onMounted(() => {
                   <td data-label="" class="actions">
                     <button v-if="!isFinished" class="icon-btn" title="Remover presença" @click="removeAttendee(person)">
                       <AppIcon name="trash" :size="16" />
-                    </button>
-
-
+                      </button>
                     
                   </td>
                 </tr>
