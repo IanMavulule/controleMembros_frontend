@@ -141,9 +141,10 @@ function clearFilters() {
             <input v-model="filters.search" class="input" placeholder="Nome ou número…" />
           </div>
           <select v-model="filters.type" class="select">
-            <option value="">Membros e visitantes</option>
+            <option value="">Todos os tipos</option>
             <option value="member">Só membros</option>
             <option value="visitor">Só visitantes</option>
+            <option value="obreiro">Só obreiros</option>
           </select>
           <select v-model="filters.gender" class="select">
             <option value="">Todos os géneros</option>
@@ -178,7 +179,7 @@ function clearFilters() {
                 </td>
                 <td data-label="Turma">{{ person.class_group?.name ?? '—' }}</td>
                 <td data-label="Tipo">
-                  <span class="badge" :class="person.type === 'member' ? 'badge-member' : 'badge-visitor'">{{ person.type_label }}</span>
+                  <span class="badge" :class="`badge-${person.type}`">{{ person.type_label }}</span>
                 </td>
                 <td data-label="Presenças">{{ person.attendances_count }}</td>
                 <td data-label="Registo" class="faint">{{ formatDateTime(person.registered_at) }}</td>

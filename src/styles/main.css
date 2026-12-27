@@ -22,6 +22,8 @@
   --c-green-soft: #e7f5ee;
   --c-blue-soft: #eef2ff;
   --c-blue: #3949ab;
+  --c-purple-soft: #f3e8fb;
+  --c-purple: #7b2cbf;
 
   --c-primary: var(--c-red);
   --c-primary-hover: #a50d26;
@@ -291,6 +293,7 @@ img {
 }
 .badge-member { background: var(--c-green-soft); color: var(--c-green); }
 .badge-visitor { background: var(--c-yellow-soft); color: #8a6d00; }
+.badge-obreiro { background: var(--c-purple-soft); color: var(--c-purple); }
 .badge-active { background: var(--c-green-soft); color: var(--c-green); }
 .badge-inactive { background: var(--c-muted-bg); color: var(--c-text-faint); }
 .badge-admin { background: var(--c-red-soft); color: var(--c-red); }

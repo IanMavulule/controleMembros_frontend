@@ -14,6 +14,9 @@ const props = defineProps({
   errors: { type: Object, default: () => ({}) },
   locked: { type: Boolean, default: false },
   suggest: { type: Boolean, default: true },
+  /** Mostra o campo Tipo (visitante/membro/obreiro) logo a seguir ao género. */
+  showType: { type: Boolean, default: false },
+  typeHint: { type: String, default: '' },
 })
 const emit = defineEmits(['select'])
 
@@ -24,6 +27,11 @@ const genderGroup = useId()
 const genders = [
   { value: 'female', label: 'Feminino' },
   { value: 'male', label: 'Masculino' },
+]
+const types = [
+  { value: 'visitor', label: 'Visitante' },
+  { value: 'member', label: 'Membro' },
+  { value: 'obreiro', label: 'Obreiro' },
 ]
 </script>
 
@@ -77,6 +85,20 @@ const genders = [
       </div>
     </FormField>
 
+    <FormField v-if="showType" label="Tipo" :error="errors.type" :hint="typeHint">
+      <div class="tabs type-tabs">
+        <button
+          v-for="type in types"
+          :key="type.value"
+          type="button"
+          :class="{ active: props.form.type === type.value }"
+          @click="props.form.type = type.value"
+        >
+          {{ type.label }}
+        </button>
+      </div>
+    </FormField>
+
     <FormField label="Turma (opcional)" :error="errors.class_group_id">
       <select
         v-model="props.form.class_group_id"
@@ -98,6 +120,8 @@ const genders = [
 </template>
 
 <style scoped>
+.type-tabs { display: flex; width: 100%; }
+.type-tabs button { flex: 1; }
 .radio-group { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .radio-option {
   display: flex;
