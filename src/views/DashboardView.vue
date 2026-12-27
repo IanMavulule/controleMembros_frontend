@@ -9,11 +9,9 @@ import { useToast } from '@/composables/useToast'
 import { formatDate } from '@/utils/format'
 import AppIcon from '@/components/AppIcon.vue'
 import EmptyState from '@/components/EmptyState.vue'
+import SplitBar from '@/components/SplitBar.vue'
 import PeriodFilter from '@/components/PeriodFilter.vue'
 import StatCard from '@/components/StatCard.vue'
-import SplitBar from '@/components/SplitBar.vue'
-
-
 
 const auth = useAuthStore()
 const router = useRouter()
