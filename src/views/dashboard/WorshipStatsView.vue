@@ -10,6 +10,7 @@ import AppIcon from '@/components/AppIcon.vue'
 import AppPagination from '@/components/AppPagination.vue'
 import EmptyState from '@/components/EmptyState.vue'
 import ExportButton from '@/components/ExportButton.vue'
+import RefreshButton from '@/components/RefreshButton.vue'
 import SplitBar from '@/components/SplitBar.vue'
 import StatCard from '@/components/StatCard.vue'
 
@@ -49,6 +50,11 @@ async function fetchPeople() {
   } finally {
     loadingPeople.value = false
   }
+}
+
+/** Volta a pedir os dados do culto, mantendo os filtros e a página actuais. */
+function refresh() {
+  return Promise.all([fetchStats(), fetchPeople()])
 }
 
 let timer
@@ -105,8 +111,10 @@ function clearFilters() {
           <template v-if="worship.title"> · “{{ worship.title }}”</template>
         </p>
       </div>
-      <div v-if="worship" class="row">
+      <div class="row">
+        <RefreshButton :action="refresh" />
         <ExportButton
+          v-if="worship"
           :url="`/exports/worships/${worship.id}/attendances`"
           :params="{
             search: filters.search,
@@ -117,7 +125,7 @@ function clearFilters() {
           }"
           label="Exportar presentes"
         />
-        <RouterLink :to="{ name: 'worship', params: { id: worship.id } }" class="btn btn-ghost">
+        <RouterLink v-if="worship" :to="{ name: 'worship', params: { id: worship.id } }" class="btn btn-ghost">
           <AppIcon :name="worship.end_time ? 'church' : 'edit'" :size="16" /> {{ worship.end_time ? 'Ver culto' : 'Gerir presenças' }}
         </RouterLink>
       </div>

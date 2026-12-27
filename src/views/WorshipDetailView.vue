@@ -12,6 +12,7 @@ import AppModal from '@/components/AppModal.vue'
 import AppPagination from '@/components/AppPagination.vue'
 import EmptyState from '@/components/EmptyState.vue'
 import ExportButton from '@/components/ExportButton.vue'
+import RefreshButton from '@/components/RefreshButton.vue'
 import FormField from '@/components/FormField.vue'
 import PersonFields from '@/components/PersonFields.vue'
 import { waitForPendingSaves } from '@/composables/usePendingSaves'
@@ -32,7 +33,8 @@ async function fetchWorship() {
     worship.value = data.data
   } catch (error) {
     const parsed = parseError(error)
-    notFound.value = true
+    // Ao actualizar, uma falha de rede não deve esconder a página nem o formulário a meio.
+    if (!worship.value || [403, 404].includes(parsed.status)) notFound.value = true
     if (parsed.status !== 404) toast.error(parsed.message)
   }
 }
@@ -58,6 +60,11 @@ async function fetchAttendees() {
   } finally {
     loadingAttendees.value = false
   }
+}
+
+/** Volta a pedir os dados do culto, mantendo os filtros, a página e o formulário. */
+function refresh() {
+  return Promise.all([fetchWorship(), fetchAttendees()])
 }
 
 let searchTimer
@@ -275,6 +282,7 @@ onMounted(() => {
           </p>
         </div>
         <div class="row">
+          <RefreshButton :action="refresh" />
           <ExportButton
             :url="`/exports/worships/${worship.id}/attendances`"
             :params="{ search: attendanceFilters.search, type: attendanceFilters.type }"
