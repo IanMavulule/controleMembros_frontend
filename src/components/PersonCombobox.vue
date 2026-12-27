@@ -14,6 +14,11 @@ const props = defineProps({
   placeholder: { type: String, default: 'Comece a escrever o nome…' },
   hasError: { type: Boolean, default: false },
   disabled: { type: Boolean, default: false },
+  /** Filtros extra da pesquisa (ex.: { gender: 'male' }). */
+  params: { type: Object, default: () => ({}) },
+  /** Mensagem quando ninguém corresponde; vazia, a lista simplesmente não abre. */
+  emptyText: { type: String, default: '' },
+  title: { type: String, default: 'Pessoas já registadas com nome parecido' },
 })
 const emit = defineEmits(['update:modelValue', 'select'])
 
@@ -46,7 +51,7 @@ function schedule(term) {
 async function search(query) {
   const current = ++requestId
   try {
-    const { data } = await api.get('/people', { params: { search: query, per_page: 8 } })
+    const { data } = await api.get('/people', { params: { ...props.params, search: query, per_page: 8 } })
     if (current !== requestId) return
     results.value = data.data
     highlighted.value = results.value.length ? 0 : -1
@@ -114,8 +119,9 @@ watch(
     <span v-if="loading" class="spinner" aria-hidden="true" />
 
     <!-- Só aparece quando há pessoas parecidas; sem resultados, o formulário segue normalmente. -->
-    <div v-if="open && modelValue.trim().length >= 2 && !loading && results.length" class="dropdown" role="listbox">
-      <p class="dropdown-title">Pessoas já registadas com nome parecido</p>
+    <div v-if="open && modelValue.trim().length >= 2 && !loading && (results.length || emptyText)" class="dropdown" role="listbox">
+      <p v-if="results.length" class="dropdown-title">{{ title }}</p>
+      <p v-else class="dropdown-empty">{{ emptyText }}</p>
       <button
         v-for="(person, index) in results"
         :key="person.id"
@@ -135,6 +141,7 @@ watch(
           {{ person.type_label }}
         </span>
       </button>
+      <slot name="footer" />
     </div>
   </div>
 </template>
@@ -177,6 +184,7 @@ watch(
   letter-spacing: 0.04em;
   color: var(--c-text-faint);
 }
+.dropdown-empty { margin: 8px; font-size: 0.86rem; color: var(--c-text-soft); }
 .option {
   width: 100%;
   display: flex;

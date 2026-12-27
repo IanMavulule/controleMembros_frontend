@@ -294,6 +294,9 @@ img {
 .badge-member { background: var(--c-green-soft); color: var(--c-green); }
 .badge-visitor { background: var(--c-yellow-soft); color: #8a6d00; }
 .badge-obreiro { background: var(--c-purple-soft); color: var(--c-purple); }
+.badge-wedding { background: var(--c-green-soft); color: var(--c-green); }
+.badge-engagement { background: var(--c-yellow-soft); color: #8a6d00; }
+.badge-cohabitation { background: var(--c-blue-soft); color: var(--c-blue); }
 .badge-active { background: var(--c-green-soft); color: var(--c-green); }
 .badge-inactive { background: var(--c-muted-bg); color: var(--c-text-faint); }
 .badge-admin { background: var(--c-red-soft); color: var(--c-red); }

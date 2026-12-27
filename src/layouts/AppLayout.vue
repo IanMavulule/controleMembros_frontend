@@ -15,6 +15,7 @@ const sections = computed(() => {
     ...(auth.isAdmin ? [{ to: 'dashboard', label: 'Dashboard', icon: 'dashboard' }] : []),
     { to: 'worships', label: 'Cultos', icon: 'church' },
     { to: 'people', label: 'Pessoas', icon: 'people' },
+    { to: 'relationships', label: 'Relacionamentos', icon: 'rings' },
   ]
 
   if (!auth.isAdmin) return [{ title: null, items: main }]

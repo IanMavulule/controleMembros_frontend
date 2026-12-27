@@ -8,12 +8,14 @@ import { useToast } from '@/composables/useToast'
 import { useConfirm } from '@/composables/useConfirm'
 import { formatDate, formatPhone } from '@/utils/format'
 import { emptyPersonForm, personToForm } from '@/utils/person'
+import { relationshipPhrase } from '@/utils/relationship'
 import AppIcon from '@/components/AppIcon.vue'
 import AppModal from '@/components/AppModal.vue'
 import AppPagination from '@/components/AppPagination.vue'
 import EmptyState from '@/components/EmptyState.vue'
 import ExportButton from '@/components/ExportButton.vue'
 import PersonFields from '@/components/PersonFields.vue'
+import RelationshipDetailsModal from '@/components/RelationshipDetailsModal.vue'
 import { waitForPendingSaves } from '@/composables/usePendingSaves'
 
 const route = useRoute()
@@ -69,6 +71,8 @@ function clearFilters() {
   Object.assign(filters, { search: '', type: '', gender: '', class_group_id: '', location_id: '' })
 }
 
+const viewingRelationshipId = ref(null)
+
 /* --------------------------- Criar / editar --------------------------- */
 const modalOpen = ref(false)
 const editing = ref(null)
@@ -122,7 +126,9 @@ async function save() {
 async function remove(person) {
   const ok = await confirm({
     title: 'Eliminar pessoa',
-    message: `Eliminar ${person.full_name}? As presenças desta pessoa também serão eliminadas.`,
+    message: person.relationship
+      ? `Eliminar ${person.full_name}? As presenças e o relacionamento com ${person.relationship.partner.full_name} também serão eliminados.`
+      : `Eliminar ${person.full_name}? As presenças desta pessoa também serão eliminadas.`,
     confirmText: 'Eliminar',
     danger: true,
   })
@@ -209,6 +215,16 @@ async function remove(person) {
               <div>
                 <div class="cell-main">{{ person.full_name }}</div>
                 <div class="cell-sub">{{ formatPhone(person.phone) }} · {{ person.gender_label }}</div>
+                <button
+                  v-if="person.relationship"
+                  type="button"
+                  class="couple"
+                  title="Ver dados do relacionamento"
+                  @click.stop="viewingRelationshipId = person.relationship.id"
+                >
+                  <AppIcon name="rings" :size="14" />
+                  <span>{{ relationshipPhrase(person.relationship.type, person.gender) }} <strong>{{ person.relationship.partner.full_name }}</strong></span>
+                </button>
               </div>
             </td>
             <td data-label="Turma">{{ person.class_group?.name ?? '—' }}</td>
@@ -244,6 +260,13 @@ async function remove(person) {
       <div v-if="switchedFromCreate" class="alert alert-info" style="margin-bottom: 16px">
         Esta pessoa já está registada. Pode actualizar os dados dela abaixo.
       </div>
+      <p v-if="editing?.relationship" class="partner">
+        <AppIcon name="rings" :size="16" />
+        <span>
+          {{ relationshipPhrase(editing.relationship.type, editing.gender) }} <strong>{{ editing.relationship.partner.full_name }}</strong>
+          <template v-if="editing.relationship.started_at"> desde {{ formatDate(editing.relationship.started_at) }}</template>
+        </span>
+      </p>
       <form id="person-form" @submit.prevent="save">
         <PersonFields
           :form="form"
@@ -264,10 +287,30 @@ async function remove(person) {
         </button>
       </template>
     </AppModal>
+
+    <RelationshipDetailsModal :relationship-id="viewingRelationshipId" @close="viewingRelationshipId = null" />
   </div>
 </template>
 
 <style scoped>
+.couple {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 2px;
+  padding: 2px 0;
+  border: none;
+  background: none;
+  color: var(--c-text-faint);
+  font: inherit;
+  font-size: 0.82rem;
+  text-align: left;
+  cursor: pointer;
+}
+.couple strong { font-weight: 500; color: var(--c-text-soft); }
+.couple:hover strong { color: var(--c-text); text-decoration: underline; text-underline-offset: 3px; }
+.couple svg { flex-shrink: 0; }
+.partner { display: flex; align-items: center; gap: 8px; margin: 0 0 16px; color: var(--c-text-soft); }
 .toolbar + .toolbar { margin-top: -6px; }
 .attend { display: flex; flex-direction: column; }
 @media (max-width: 640px) { .attend { align-items: flex-end; } }
